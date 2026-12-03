@@ -1,42 +1,33 @@
-name: Gerar APK
+name: Build APK (blank)
 
 on:
-  push:
-    branches: [ "**" ]
-    tags: [ "v*" ]
   workflow_dispatch:
-
-permissions:
-  contents: write
+  push:
+    branches: [ "main", "master" ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Assemble Release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
         with:
-          gradle-version: "8.9"
-
-      - name: Compilar APK
-        run: gradle :app:assembleRelease --no-daemon
-
-      - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk app-release.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: launcher-apk
-          path: app-release.apk
-
-      - name: Publicar em Releases (quando houver tag)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: app-release.apk
+          name: DnetFlix-release-apk
+          path: app/build/outputs/apk/release/*.apk
