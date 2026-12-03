@@ -37,7 +37,15 @@ jobs:
 
       - name: Compilar APK
         working-directory: ${{ steps.proj.outputs.dir }}
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --console=plain 2>&1 | tee build.log || {
+            echo ""
+            echo "=================== RESUMO DOS ERROS ==================="
+            grep -E "^e: |What went wrong|Execution failed|error:|AAPT|Unresolved|FAILED" -A3 build.log | head -80
+            echo "========================================================"
+            exit 1
+          }
 
       - name: Separar o APK
         run: |
